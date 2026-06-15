@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz App Pro</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(135deg,#667eea,#764ba2);
+    padding:20px;
+}
+
+.quiz-container{
+    width:100%;
+    max-width:700px;
+    background:white;
+    border-radius:20px;
+    padding:30px;
+    box-shadow:0 15px 35px rgba(0,0,0,0.2);
+}
+
+h1{
+    text-align:center;
+    color:#333;
+    margin-bottom:20px;
+}
+
+.top-bar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+}
+
+#timer{
+    color:#ef4444;
+    font-weight:bold;
+    font-size:18px;
+}
+
+#question-number{
+    color:#555;
+    font-weight:bold;
+}
+
+.progress{
+    width:100%;
+    height:12px;
+    background:#e5e7eb;
+    border-radius:10px;
+    overflow:hidden;
+    margin-bottom:25px;
+}
+
+.progress-bar{
+    height:100%;
+    width:0%;
+    background:#4f46e5;
+    transition:.3s;
+}
+
+.question{
+    font-size:22px;
+    font-weight:600;
+    color:#222;
+    margin-bottom:20px;
+}
+
+#options{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+}
+
+.option{
+    width:100%;
+    padding:15px;
+    border:2px solid #e5e7eb;
+    border-radius:12px;
+    background:white;
+    color:#222;
+    text-align:left;
+    font-size:16px;
+    cursor:pointer;
+    transition:.3s;
+}
+
+.option:hover{
+    border-color:#4f46e5;
+    background:#f8f9ff;
+}
+
+.correct{
+    background:#22c55e !important;
+    color:white !important;
+    border-color:#22c55e !important;
+}
+
+.wrong{
+    background:#ef4444 !important;
+    color:white !important;
+    border-color:#ef4444 !important;
+}
+
+.bottom{
+    margin-top:25px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+#score{
+    font-weight:bold;
+    color:#333;
+}
+
+button{
+    border:none;
+    padding:12px 25px;
+    background:#4f46e5;
+    color:white;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+button:hover{
+    opacity:0.9;
+}
+
+.result{
+    text-align:center;
+}
+
+.result h2{
+    margin-bottom:15px;
+    color:#333;
+}
+
+.result p{
+    font-size:20px;
+    margin-bottom:20px;
+}
+
+@media(max-width:600px){
+
+.question{
+    font-size:18px;
+}
+
+.option{
+    font-size:15px;
+}
+
+.quiz-container{
+    padding:20px;
+}
+
+}
+
+</style>
+</head>
+<body>
+
+<div class="quiz-container">
+
+<h1>Quiz App Pro</h1>
+
+<div class="top-bar">
+<span id="question-number">Question 1 / 5</span>
+<span id="timer">15s</span>
+</div>
+
+<div class="progress">
+<div class="progress-bar" id="progressBar"></div>
+</div>
+
+<div class="question" id="question"></div>
+
+<div id="options"></div>
+
+<div class="bottom">
+<span id="score">Score: 0</span>
+<button id="nextBtn">Next</button>
+</div>
+
+</div>
+
+<script>
+
+const questions = [
+
+{
+question:"Which language is used for web interactivity?",
+options:["HTML","CSS","JavaScript","SQL"],
+answer:"JavaScript"
+},
+
+{
+question:"Which HTML tag creates a hyperlink?",
+options:["<a>","<img>","<div>","<p>"],
+answer:"<a>"
+},
+
+{
+question:"What does CSS stand for?",
+options:[
+"Cascading Style Sheets",
+"Creative Style System",
+"Computer Style Sheets",
+"Colorful Style Sheets"
+],
+answer:"Cascading Style Sheets"
+},
+
+{
+question:"Which method prints output in JavaScript?",
+options:[
+"print()",
+"console.log()",
+"display()",
+"show()"
+],
+answer:"console.log()"
+},
+
+{
+question:"Which company originally developed JavaScript?",
+options:[
+"Microsoft",
+"Google",
+"Netscape",
+"Apple"
+],
+answer:"Netscape"
+}
+
+];
+
+let currentQuestion = 0;
+let score = 0;
+let timer;
+let timeLeft = 15;
+
+const questionEl = document.getElementById("question");
+const optionsEl = document.getElementById("options");
+const scoreEl = document.getElementById("score");
+const nextBtn = document.getElementById("nextBtn");
+const timerEl = document.getElementById("timer");
+const progressBar = document.getElementById("progressBar");
+const questionNumber = document.getElementById("question-number");
+
+function loadQuestion(){
+
+clearInterval(timer);
+
+timeLeft = 15;
+
+startTimer();
+
+const q = questions[currentQuestion];
+
+questionEl.textContent = q.question;
+
+questionNumber.textContent =
+`Question ${currentQuestion+1} / ${questions.length}`;
+
+optionsEl.innerHTML = "";
+
+q.options.forEach(option=>{
+
+const btn = document.createElement("button");
+
+btn.className = "option";
+
+btn.textContent = option;
+
+btn.onclick = ()=>selectAnswer(btn,option);
+
+optionsEl.appendChild(btn);
+
+});
+
+updateProgress();
+
+}
+
+function selectAnswer(button,selected){
+
+const correct = questions[currentQuestion].answer;
+
+const buttons = document.querySelectorAll(".option");
+
+buttons.forEach(btn=>{
+
+btn.disabled = true;
+
+if(btn.textContent === correct){
+btn.classList.add("correct");
+}
+
+});
+
+if(selected === correct){
+
+score++;
+
+scoreEl.textContent = `Score: ${score}`;
+
+}else{
+
+button.classList.add("wrong");
+
+}
+
+clearInterval(timer);
+
+}
+
+function startTimer(){
+
+timerEl.textContent = `${timeLeft}s`;
+
+timer = setInterval(()=>{
+
+timeLeft--;
+
+timerEl.textContent = `${timeLeft}s`;
+
+if(timeLeft <= 0){
+
+clearInterval(timer);
+
+const buttons =
+document.querySelectorAll(".option");
+
+buttons.forEach(btn=>{
+
+btn.disabled = true;
+
+if(btn.textContent ===
+questions[currentQuestion].answer){
+
+btn.classList.add("correct");
+
+}
+
+});
+
+}
+
+},1000);
+
+}
+
+function updateProgress(){
+
+const progress =
+((currentQuestion+1)/questions.length)*100;
+
+progressBar.style.width = progress + "%";
+
+}
+
+nextBtn.addEventListener("click",()=>{
+
+currentQuestion++;
+
+if(currentQuestion < questions.length){
+
+loadQuestion();
+
+}else{
+
+showResult();
+
+}
+
+});
+
+function showResult(){
+
+document.querySelector(".quiz-container").innerHTML =
+
+`<div class="result">
+
+<h2>Quiz Completed 🎉</h2>
+
+<p>Your Score: ${score} / ${questions.length}</p>
+
+<button onclick="location.reload()">
+Restart Quiz
+</button>
+
+</div>`;
+
+}
+
+loadQuestion();
+
+</script>
+
+</body>
+</html>
